@@ -13,7 +13,8 @@ use ratatui::widgets::{
 };
 
 const ACCENT: Color = Color::Cyan;
-const MUTED: Color = Color::DarkGray;
+const MUTED: Color = Color::Rgb(160, 170, 185); // readable on dark/wallpaper backgrounds
+const BAR_EMPTY: Color = Color::Rgb(60, 66, 78);
 // Fixed 24-bit Truecolor semantic status colors (immune to wallpaper-synced ANSI palettes)
 const OK_COLOR: Color = Color::Rgb(63, 185, 80);    // Green  (#3fb950)
 const WARN_COLOR: Color = Color::Rgb(240, 136, 62); // Orange (#f0883e)
@@ -143,7 +144,18 @@ fn draw_sidebar(f: &mut Frame, area: Rect, app: &App) {
                 Style::default()
             };
 
-            ListItem::new(vec![line1, line2]).style(style)
+            let used: u64 = d.partitions.iter().filter_map(|p| p.fs_used_bytes).sum();
+            let line3 = if d.size_bytes > 0 && d.partitions.iter().any(|p| p.fs_used_bytes.is_some()) {
+                let pct = used as f64 / d.size_bytes as f64 * 100.0;
+                let mut spans = vec![Span::raw("   ")];
+                spans.extend(usage_bar(pct, 14));
+                spans.push(Span::styled(format!(" {pct:.0}% used"), Style::default().fg(MUTED)));
+                Line::from(spans)
+            } else {
+                Line::from(vec![Span::raw("   "), Span::styled("no mounted filesystems", Style::default().fg(MUTED))])
+            };
+
+            ListItem::new(vec![line1, line2, line3, Line::from("")]).style(style)
         })
         .collect();
 
@@ -510,7 +522,7 @@ fn draw_info_tab(f: &mut Frame, area: Rect, drive: &DriveReport) {
         Cell::from("Mountpoint"),
         Cell::from("Used"),
         Cell::from("Avail"),
-        Cell::from("Use%"),
+        Cell::from("Usage"),
     ])
     .style(Style::default().fg(ACCENT).add_modifier(Modifier::BOLD));
 
@@ -535,7 +547,14 @@ fn draw_info_tab(f: &mut Frame, area: Rect, drive: &DriveReport) {
                 Cell::from(p.mountpoint.clone().unwrap_or_else(|| "(unmounted)".into())),
                 Cell::from(p.fs_used_bytes.map(format_bytes).unwrap_or_else(|| "-".into())),
                 Cell::from(p.fs_avail_bytes.map(format_bytes).unwrap_or_else(|| "-".into())),
-                Cell::from(Span::styled(use_pct_str, Style::default().fg(use_color))),
+                Cell::from(match p.fs_use_pct {
+                    Some(u) => {
+                        let mut sp = usage_bar(u, 12);
+                        sp.push(Span::styled(format!(" {use_pct_str}"), Style::default().fg(use_color)));
+                        Line::from(sp)
+                    }
+                    None => Line::from(Span::styled("-", Style::default().fg(MUTED))),
+                }),
             ])
         })
         .collect();
@@ -549,7 +568,7 @@ fn draw_info_tab(f: &mut Frame, area: Rect, drive: &DriveReport) {
             Constraint::Min(16),
             Constraint::Length(10),
             Constraint::Length(10),
-            Constraint::Length(6),
+            Constraint::Length(18),
         ],
     )
     .header(header)
@@ -811,6 +830,16 @@ fn draw_modal(f: &mut Frame, modal: &Modal) {
             f.render_widget(p, area);
         }
     }
+}
+
+fn usage_bar(pct: f64, width: usize) -> Vec<Span<'static>> {
+    let pct = pct.clamp(0.0, 100.0);
+    let filled = ((pct / 100.0 * width as f64).round() as usize).min(width);
+    let color = if pct >= 90.0 { CRIT_COLOR } else if pct >= 75.0 { WARN_COLOR } else { OK_COLOR };
+    vec![
+        Span::styled("█".repeat(filled), Style::default().fg(color)),
+        Span::styled("░".repeat(width - filled), Style::default().fg(BAR_EMPTY)),
+    ]
 }
 
 fn kv_line(k: &str, v: &str, val_color: Color) -> Line<'static> {

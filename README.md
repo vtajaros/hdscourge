@@ -9,11 +9,17 @@ Reads drive health directly from Linux using `smartctl --json`, `sysfs` (`/sys/b
 - **Classic HDSentinel-style layout**: Physical drive sidebar with live Health % & temperature badges + tabbed detail pane.
 - **Overview Tab**: Health % and Performance % gauges, current temperature & thresholds, power-on time, estimated remaining lifetime, total host writes/reads (TBW), and a plain-English diagnostic summary.
 - **S.M.A.R.T. Tab**: Scrollable NVMe health log and ATA/SATA S.M.A.R.T. attributes table with normalized/worst/threshold/raw values and OK/WARN/CRIT flags.
-- **Info & Partitions Tab**: Hardware details (model, serial, firmware, interface, rotation rate) plus mounted partitions and filesystem usage.
+- **Info & Partitions Tab**: Hardware details (model, serial, firmware, interface, rotation rate) plus mounted partitions with per-partition usage bars (green / orange ≥75% / red ≥90%).
+- **Disk-fullness bars**: Every drive in the sidebar shows how full it is at a glance, summed across its partitions.
+- **High-contrast theme**: Labels, titles and borders use a fixed truecolor palette so they stay readable over transparent terminals and wallpaper-synced themes.
 - **Live Temp & I/O Tab**: Real-time temperature sparkline (`hwmon`) and live read/write throughput sparklines (`/proc/diskstats`).
 - **Self-Test Runner**: Start Short or Extended S.M.A.R.T. self-tests and inspect the drive's self-test log.
 - **Export Reports**: Export full disk health reports to `.txt` or `.json` from inside the TUI (`e`) or via CLI (`--export`).
 - **Graceful unprivileged fallback**: Works without root by showing hardware info, partitions, `hwmon` temperatures, and live I/O; automatically uses `sudo -n smartctl` when configured for full S.M.A.R.T. health scoring.
+
+## Screenshot
+
+<!-- TODO: add a screenshot, e.g. docs/screenshot.png -->
 
 ## Requirements
 
